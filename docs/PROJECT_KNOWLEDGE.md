@@ -65,6 +65,9 @@ honOCR/
 │   ├── ocr_dir.py          # OCR 一括実行 CLI: PDF生成→MinerU→正規化→機械確認→HTML表変換→脚注挿入→修正適用（feat-006, 008, 009, 010）
 │   ├── colorize_images.py  # 図画像のカラー再切出 CLI（feat-007）
 │   ├── crop_blocks.py      # content_list のブロックを原本 TIF から切り出す CLI（feat-021）
+│   ├── scan_plain_math.py  # md の数式マークアップ外の記号を候補として抽出する CLI（feat-024。案件は中止。他から使われていない）
+│   ├── extract_math_candidates.py  # 同上の候補抽出 CLI（feat-025。案件は中止。他から使われていない）
+│   ├── locate_candidates.py  # 候補から content_list のブロックとページを逆引きする CLI（feat-025。案件は中止。他から使われていない）
 │   └── build_final.py      # final ディレクトリ構築 CLI: 集約＋3種類の機械検証（feat-012）
 └── tests/
     ├── test_env.py         # 環境スモークテスト（feat-001）
@@ -77,6 +80,9 @@ honOCR/
     ├── test_colorize_images.py  # カラー再切出スクリプトのテスト（feat-007）
     ├── test_build_final.py  # final 構築スクリプトのテスト（feat-012）
     ├── test_crop_blocks.py  # ブロック切り出しスクリプトのテスト（feat-021）
+    ├── test_scan_plain_math.py  # 候補抽出 CLI のテスト（feat-024。案件は中止）
+    ├── test_extract_math_candidates.py  # 候補抽出 CLI のテスト（feat-025。案件は中止）
+    ├── test_locate_candidates.py  # 逆引き CLI のテスト（feat-025。案件は中止）
     └── results/            # テスト結果の保存先
 ```
 
