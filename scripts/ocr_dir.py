@@ -365,6 +365,50 @@ def colorize_images(
     return [], unique
 
 
+def parse_copy_table_summary(stdout: str) -> tuple[int, int, int] | None:
+    """copy_table_images.py の出力から (refs, unique, copied) を読み取る。"""
+    m = re.search(
+        r"^refs=(\d+) unique=(\d+) copied=(\d+) outdir=.+$",
+        stdout,
+        re.MULTILINE,
+    )
+    if m is None:
+        return None
+    return int(m.group(1)), int(m.group(2)), int(m.group(3))
+
+
+def copy_table_images(
+    normalized_content_list: Path, src_images_dir: Path, images_dir: Path
+) -> tuple[list[str], int]:
+    """正規化済み content_list の表のセル内画像を MinerU の生の出力からコピーする。
+
+    戻り値は (エラーメッセージのリスト, コピー件数)。
+    """
+    cmd = [
+        sys.executable,
+        str(SCRIPTS_DIR / "copy_table_images.py"),
+        str(normalized_content_list),
+        str(src_images_dir),
+        "-o",
+        str(images_dir),
+        "--overwrite",
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+
+    if proc.returncode != 0:
+        return [f"セル内画像コピー失敗: {proc.stderr.strip()}"], 0
+
+    summary = parse_copy_table_summary(proc.stdout)
+    if summary is None:
+        return [f"セル内画像コピー失敗: summary parse failed: {proc.stdout.strip()}"], 0
+
+    if proc.stderr.strip():
+        print(proc.stderr.strip(), file=sys.stderr)
+
+    _refs, _unique, copied = summary
+    return [], copied
+
+
 def parse_final_summary(stdout: str) -> bool:
     """build_final.py の出力に `total: 1 built` があるかを返す。"""
     m = re.search(
@@ -679,6 +723,15 @@ def process_dir(d: Path, root: Path, args: argparse.Namespace) -> DirResult:
         if cz_errors:
             return _fail(name, cz_errors, start, pages=page_count, blocks=blocks,
                          replaced_md=replaced_md, replaced_json=replaced_json)
+
+        print(f"[{name}] セル内画像コピー中...")
+        ct_errors, copied = copy_table_images(
+            normalized_content_list, hybrid_dir / "images", images_dir
+        )
+        if ct_errors:
+            return _fail(name, ct_errors, start, pages=page_count, blocks=blocks,
+                         replaced_md=replaced_md, replaced_json=replaced_json)
+        images += copied
 
         print(f"[{name}] final 構築中...")
         final_dir = root / "final" / name

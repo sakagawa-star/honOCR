@@ -395,6 +395,126 @@ def test_md_without_image_refs_ok(tmp_path: Path) -> None:
     assert ret == 0
 
 
+def _table_block(body: str | None = None) -> dict:
+    block: dict = {"type": "table", "page_idx": 0}
+    if body is not None:
+        block["table_body"] = body
+    return block
+
+
+CELL_BODY = '<table><tr><td><img src="images/c.jpg"/></td></tr></table>'
+FIG_A = {"type": "image", "img_path": "images/a.jpg", "page_idx": 0}
+
+
+def test_verify_accepts_cell_images(tmp_path: Path) -> None:
+    normalized_dir = _make_normalized_dir(
+        tmp_path,
+        md_text="# 本文\n\n![](images/a.jpg)\n![](images/c.jpg)\n",
+        blocks=[FIG_A, _table_block(CELL_BODY)],
+        images={"a.jpg": b"AAA", "c.jpg": b"CCC"},
+    )
+    outdir = tmp_path / "final"
+
+    ret = build_final.main([str(normalized_dir), "-o", str(outdir)])
+
+    assert ret == 0
+    names = {f.name for f in (outdir / build_final.IMAGES_DIRNAME).iterdir()}
+    assert names == {"a.jpg", "c.jpg"}
+
+
+def test_verify_detects_missing_cell_image(tmp_path: Path, capsys) -> None:
+    normalized_dir = _make_normalized_dir(
+        tmp_path,
+        md_text="# 本文\n\n![](images/a.jpg)\n",
+        blocks=[FIG_A, _table_block(CELL_BODY)],
+        images={"a.jpg": b"AAA"},
+    )
+    outdir = tmp_path / "final"
+
+    ret = build_final.main([str(normalized_dir), "-o", str(outdir)])
+
+    assert ret == 1
+    err_lines = capsys.readouterr().err.splitlines()
+    assert any(
+        "images missing (in content_list, not in images/)" in line and "c.jpg" in line
+        for line in err_lines
+    )
+
+
+def test_verify_detects_extra_with_cell_images(tmp_path: Path, capsys) -> None:
+    normalized_dir = _make_normalized_dir(
+        tmp_path,
+        md_text="# 本文\n\n![](images/a.jpg)\n",
+        blocks=[FIG_A, _table_block(CELL_BODY)],
+        images={"a.jpg": b"AAA", "c.jpg": b"CCC", "extra.jpg": b"EXTRA"},
+    )
+    outdir = tmp_path / "final"
+
+    ret = build_final.main([str(normalized_dir), "-o", str(outdir)])
+
+    assert ret == 1
+    err_lines = capsys.readouterr().err.splitlines()
+    assert any(
+        "images extra (in images/, not in content_list)" in line
+        and "extra.jpg" in line
+        for line in err_lines
+    )
+
+
+def test_verify_ignores_img_in_non_table_block(tmp_path: Path, capsys) -> None:
+    normalized_dir = _make_normalized_dir(
+        tmp_path,
+        md_text="# 本文\n\n![](images/a.jpg)\n",
+        blocks=[
+            FIG_A,
+            {"type": "text", "text": '<img src="images/c.jpg"/>', "page_idx": 0},
+        ],
+        images={"a.jpg": b"AAA", "c.jpg": b"CCC"},
+    )
+    outdir = tmp_path / "final"
+
+    ret = build_final.main([str(normalized_dir), "-o", str(outdir)])
+
+    assert ret == 1
+    err_lines = capsys.readouterr().err.splitlines()
+    assert any("images extra" in line and "c.jpg" in line for line in err_lines)
+
+
+def test_verify_ignores_empty_src_and_missing_table_body(tmp_path: Path) -> None:
+    normalized_dir = _make_normalized_dir(
+        tmp_path,
+        md_text="# 本文\n\n![](images/a.jpg)\n",
+        blocks=[
+            FIG_A,
+            _table_block('<table><tr><td><img src=""/></td></tr></table>'),
+            _table_block(None),
+        ],
+        images={"a.jpg": b"AAA"},
+    )
+    outdir = tmp_path / "final"
+
+    ret = build_final.main([str(normalized_dir), "-o", str(outdir)])
+
+    assert ret == 0
+
+
+def test_verify_cell_image_same_name_as_figure(tmp_path: Path) -> None:
+    normalized_dir = _make_normalized_dir(
+        tmp_path,
+        md_text="# 本文\n\n![](images/a.jpg)\n",
+        blocks=[
+            FIG_A,
+            _table_block('<table><tr><td><img src="images/a.jpg"/></td></tr></table>'),
+        ],
+        images={"a.jpg": b"AAA"},
+    )
+    outdir = tmp_path / "final"
+
+    ret = build_final.main([str(normalized_dir), "-o", str(outdir)])
+
+    assert ret == 0
+
+
 # --- FR-004: 図 0 件の章 -----------------------------------------------------
 
 

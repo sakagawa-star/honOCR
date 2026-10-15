@@ -2,6 +2,16 @@
 
 ## リリース履歴
 
+### 2026-10-15
+
+- **feat-027**: 表のセル内画像を final の images/ に含める
+  - **契機**: テスト書籍『マスタリングTCP/IP』の数ページを `ocr_dir.py --final` に通したところ、MinerU が表（図 1.19）の `table_body` の HTML に `<img>` を 7 枚埋め込み、それらが `img_path` に無いため `final/images/` に置かれず、`build_final.py` の検証2 で FAIL した。入れても検証3（`images/` = `img_path` の集合）で FAIL するため、feat-012 の要求仕様の想定外として feat で扱った
+  - **M1**: `scripts/copy_table_images.py` を新設（表ブロックの `table_body` から `<img src>` を抽出し、図ブロックと同名のものを除いて MinerU の生の出力からバイト同一でコピー。検証を全部済ませてからコピーする）。`ocr_dir.py --final` のカラー再切出と final 構築の間に `--overwrite` 付きで組み込み、サマリ行の `images=` にコピー件数を足す。S1: `refs=7 unique=7 copied=7`、`{N}/images/` 19 ファイル、既存 12 ファイル不変（予測と全項目一致）
+  - **M2**: `build_final.py` の検証3 の期待集合を `img_path` の集合とセル内画像の集合の和に変更（抽出は `copy_table_images.extract_cell_image_names` を import して共有）。S2: テスト書籍の final を構築し終了コード 0、`images=19`、md・content_list のバイト同一、`R ⊆ I_f`（予測と全項目一致）
+  - セル内画像は bbox を持たないため、カラー化せず MinerU のグレースケール画像をそのまま使う。PRML・確率統計の final はセル内画像 0 件のため再構築していない
+  - テスト: 346 passed（`tests/results/feat-027_test_result.txt`）。レビュー: roadmap（codex-01〜03）、M1（codex-04〜06）、M2（codex-07〜09）でそれぞれ C で収束
+  - ルートの `README.md`（`--final` の処理内容、`copy_table_images.py` の節、`build_final.py` の検証3）と `docs/PROJECT_KNOWLEDGE.md` を更新
+
 ### 2026-09-09
 
 - **update-015**: 想定値の式の「入力」を定義し（ステージの外から入る量。途中の値は入力でない）、前のステージの由来を「出力（記録した値）」に改め、3 種に当たらない入力が出たときの動作を定める

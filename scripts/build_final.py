@@ -3,6 +3,7 @@
 正規化済みディレクトリ（run-NN-normalized。md・content_list.json・images/ を含む）
 から最終成果物 final ディレクトリ（{root}/final/{name}/）を組み立て、検証する。
 詳細は docs/issues/feat-012-build-final/design.md を参照。
+検証3 の変更は docs/issues/feat-027-table-cell-images/m2-build-final/design.md を参照。
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+
+from copy_table_images import extract_cell_image_names
 
 CONTENT_LIST_SUFFIX: str = "_content_list.json"
 IMAGES_DIRNAME: str = "images"
@@ -154,7 +157,10 @@ def copy_atomic(src: Path, dst: Path) -> None:
 def verify(
     md_src: Path, cl_src: Path, outdir: Path, base: str, src_names: set[str]
 ) -> list[str]:
-    """FR-003 の3項目を検証し、エラーメッセージのリストを返す（空 = 合格）。"""
+    """FR-003 の3項目を検証し、エラーメッセージのリストを返す（空 = 合格）。
+
+    検証3 の期待集合は img_path とセル内画像の和集合（feat-027 M2 design.md §1.4.1）。
+    """
     errors: list[str] = []
 
     md_out = outdir / md_src.name
@@ -180,7 +186,7 @@ def verify(
         suffix = " ..." if len(missing) > 5 else ""
         errors.append(f"missing images referenced by md: {shown}{suffix}")
 
-    # 検証3: img_path 集合の一致
+    # 検証3: img_path とセル内画像の集合の一致（feat-027）
     cl_data = json.loads(cl_out.read_text(encoding="utf-8"))
     expected: set[str] = set()
     if isinstance(cl_data, list):
@@ -190,6 +196,7 @@ def verify(
             img_path = block.get("img_path")
             if isinstance(img_path, str):
                 expected.add(Path(img_path).name)
+        expected |= set(extract_cell_image_names(cl_data))
 
     if expected != actual_names:
         images_missing = sorted(expected - actual_names)

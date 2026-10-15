@@ -1017,10 +1017,14 @@ def test_parse_final_summary() -> None:
 def test_process_dir_final_disabled_by_default(tmp_path: Path, monkeypatch) -> None:
     d, root, args = _setup_process_dir_env(tmp_path, monkeypatch)
 
-    called = {"colorize": 0, "final": 0}
+    called = {"colorize": 0, "copy": 0, "final": 0}
 
     def fake_colorize_images(*a, **k):
         called["colorize"] += 1
+        return [], 0
+
+    def fake_copy_table_images(*a, **k):
+        called["copy"] += 1
         return [], 0
 
     def fake_build_final(*a, **k):
@@ -1028,12 +1032,13 @@ def test_process_dir_final_disabled_by_default(tmp_path: Path, monkeypatch) -> N
         return []
 
     monkeypatch.setattr(ocr_dir, "colorize_images", fake_colorize_images)
+    monkeypatch.setattr(ocr_dir, "copy_table_images", fake_copy_table_images)
     monkeypatch.setattr(ocr_dir, "build_final", fake_build_final)
 
     result = ocr_dir.process_dir(d, root, args)
 
     assert result.passed is True
-    assert called == {"colorize": 0, "final": 0}
+    assert called == {"colorize": 0, "copy": 0, "final": 0}
     assert result.images == 0
 
 
@@ -1087,6 +1092,12 @@ def _stub_subprocess_run_with_final(page_text: str, page_content_list: str, call
             result.stdout = f"blocks=0 unique=0 outdir={outdir_arg}\n"
             return result
 
+        if len(cmd) > 1 and "copy_table_images.py" in cmd[1]:
+            calls.append(cmd)
+            result = Result()
+            result.stdout = f"refs=0 unique=0 copied=0 outdir={cmd[cmd.index('-o') + 1]}\n"
+            return result
+
         if len(cmd) > 1 and "build_final.py" in cmd[1]:
             calls.append(cmd)
             result = Result()
@@ -1115,11 +1126,13 @@ def test_process_dir_final_invokes_both(tmp_path: Path, monkeypatch) -> None:
     result = ocr_dir.process_dir(d, root, args)
 
     assert result.passed is True
-    assert len(calls) == 2
+    assert len(calls) == 3
     assert "colorize_images.py" in calls[0][1]
+    assert "copy_table_images.py" in calls[1][1]
+    assert "build_final.py" in calls[2][1]
     assert "--overwrite" in calls[0]
-    assert "build_final.py" in calls[1][1]
     assert "--overwrite" in calls[1]
+    assert "--overwrite" in calls[2]
 
 
 def test_process_dir_final_output_paths(tmp_path: Path, monkeypatch) -> None:
@@ -1139,7 +1152,7 @@ def test_process_dir_final_output_paths(tmp_path: Path, monkeypatch) -> None:
     result = ocr_dir.process_dir(d, root, args)
 
     assert result.passed is True
-    build_final_cmd = calls[1]
+    build_final_cmd = calls[2]
     outdir_index = build_final_cmd.index("-o") + 1
     assert Path(build_final_cmd[outdir_index]) == root / "final" / "chap00"
 
@@ -1161,6 +1174,7 @@ def test_process_dir_final_failure_fails_dir(tmp_path: Path, monkeypatch) -> Non
     d, root, args = _setup_process_dir_env(tmp_path, monkeypatch, ["--final"])
 
     monkeypatch.setattr(ocr_dir, "colorize_images", lambda *a, **k: ([], 3))
+    monkeypatch.setattr(ocr_dir, "copy_table_images", lambda *a, **k: ([], 0))
     monkeypatch.setattr(ocr_dir, "build_final", lambda *a, **k: ["final 構築失敗: boom"])
 
     result = ocr_dir.process_dir(d, root, args)
@@ -1199,3 +1213,161 @@ def test_summary_includes_images(monkeypatch, capsys, tmp_path: Path) -> None:
 
     captured = capsys.readouterr()
     assert "images=7" in captured.out
+
+
+# --- feat-027: 表のセル内画像のコピー ---------------------------------------
+
+
+def test_parse_copy_table_summary() -> None:
+    assert ocr_dir.parse_copy_table_summary("refs=7 unique=7 copied=7 outdir=/x\n") == (
+        7,
+        7,
+        7,
+    )
+
+
+def test_parse_copy_table_summary_no_match() -> None:
+    assert ocr_dir.parse_copy_table_summary("blocks=0 unique=0 outdir=/x\n") is None
+
+
+def test_copy_table_images_wrapper_success(tmp_path: Path, monkeypatch) -> None:
+    content_list = tmp_path / "x_content_list.json"
+    src_dir = tmp_path / "raw" / "images"
+    images_dir = tmp_path / "norm" / "images"
+
+    captured_cmd = {}
+
+    class Result:
+        returncode = 0
+        stdout = "refs=3 unique=2 copied=2 outdir=/x\n"
+        stderr = ""
+
+    def stub(cmd, capture_output=True, text=True):
+        captured_cmd["cmd"] = cmd
+        return Result()
+
+    monkeypatch.setattr(ocr_dir.subprocess, "run", stub)
+
+    errors, copied = ocr_dir.copy_table_images(content_list, src_dir, images_dir)
+    assert errors == []
+    assert copied == 2
+    cmd = captured_cmd["cmd"]
+    assert "copy_table_images.py" in cmd[1]
+    assert cmd[2:5] == [str(content_list), str(src_dir), "-o"]
+    assert cmd[5] == str(images_dir)
+    assert cmd[6] == "--overwrite"
+
+
+def test_copy_table_images_wrapper_nonzero_fail(tmp_path: Path, monkeypatch) -> None:
+    class Result:
+        returncode = 1
+        stdout = ""
+        stderr = "boom"
+
+    monkeypatch.setattr(
+        ocr_dir.subprocess, "run", lambda cmd, capture_output=True, text=True: Result()
+    )
+
+    errors, copied = ocr_dir.copy_table_images(
+        tmp_path / "a.json", tmp_path / "raw", tmp_path / "images"
+    )
+    assert len(errors) == 1
+    assert errors[0].startswith("セル内画像コピー失敗:")
+    assert copied == 0
+
+
+def test_copy_table_images_wrapper_summary_missing_fail(
+    tmp_path: Path, monkeypatch
+) -> None:
+    class Result:
+        returncode = 0
+        stdout = "unexpected output\n"
+        stderr = ""
+
+    monkeypatch.setattr(
+        ocr_dir.subprocess, "run", lambda cmd, capture_output=True, text=True: Result()
+    )
+
+    errors, copied = ocr_dir.copy_table_images(
+        tmp_path / "a.json", tmp_path / "raw", tmp_path / "images"
+    )
+    assert len(errors) == 1
+    assert "summary parse failed" in errors[0]
+    assert copied == 0
+
+
+def test_process_dir_copy_table_images_paths(tmp_path: Path, monkeypatch) -> None:
+    d, root, args = _setup_process_dir_env(tmp_path, monkeypatch, ["--final"])
+
+    calls: list = []
+    page_text = "本文"
+    page_content_list = json.dumps(
+        [{"page_idx": 0, "type": "text", "text": page_text}]
+    )
+    monkeypatch.setattr(
+        ocr_dir.subprocess,
+        "run",
+        _stub_subprocess_run_with_final(page_text, page_content_list, calls),
+    )
+
+    result = ocr_dir.process_dir(d, root, args)
+
+    assert result.passed is True
+    cmd = next(c for c in calls if "copy_table_images.py" in c[1])
+    assert Path(cmd[2]) == (
+        root
+        / "mineru-full"
+        / "chap00"
+        / "run-01-normalized"
+        / "chap00_gray300_content_list.json"
+    )
+    assert Path(cmd[3]) == (
+        root
+        / "mineru-full"
+        / "chap00"
+        / "run-01"
+        / "chap00_gray300"
+        / "hybrid_auto"
+        / "images"
+    )
+    assert Path(cmd[cmd.index("-o") + 1]) == (
+        root / "mineru-full" / "chap00" / "run-01-normalized" / "images"
+    )
+    assert "--overwrite" in cmd
+
+
+def test_process_dir_copy_table_failure_fails_dir(tmp_path: Path, monkeypatch) -> None:
+    d, root, args = _setup_process_dir_env(tmp_path, monkeypatch, ["--final"])
+
+    called = {"final": 0}
+
+    def fake_build_final(*a, **k):
+        called["final"] += 1
+        return []
+
+    monkeypatch.setattr(ocr_dir, "colorize_images", lambda *a, **k: ([], 0))
+    monkeypatch.setattr(
+        ocr_dir,
+        "copy_table_images",
+        lambda *a, **k: (["セル内画像コピー失敗: boom"], 0),
+    )
+    monkeypatch.setattr(ocr_dir, "build_final", fake_build_final)
+
+    result = ocr_dir.process_dir(d, root, args)
+
+    assert result.passed is False
+    assert any("セル内画像コピー失敗" in reason for reason in result.reasons)
+    assert called["final"] == 0
+
+
+def test_process_dir_images_include_copied(tmp_path: Path, monkeypatch) -> None:
+    d, root, args = _setup_process_dir_env(tmp_path, monkeypatch, ["--final"])
+
+    monkeypatch.setattr(ocr_dir, "colorize_images", lambda *a, **k: ([], 3))
+    monkeypatch.setattr(ocr_dir, "copy_table_images", lambda *a, **k: ([], 2))
+    monkeypatch.setattr(ocr_dir, "build_final", lambda *a, **k: [])
+
+    result = ocr_dir.process_dir(d, root, args)
+
+    assert result.passed is True
+    assert result.images == 5
