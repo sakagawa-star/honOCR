@@ -2,6 +2,16 @@
 
 ## リリース履歴
 
+### 2026-11-06
+
+- **feat-028**: 線形代数 chap01 の md の数式 4 件の KaTeX ParseError を修正
+  - **契機**: ユーザーが `chap01_gray300.md` の VS Code プレビューで ParseError を報告した。原因は OCR の認識誤りではなく、VS Code 同梱の KaTeX（0.16.21）が受け付けない記法（`\framebox` 3 件、`\text` の中の `^{83}` 1 件）だった
+  - **M1**: VS Code の `markdown-math` 拡張が登録する描画関数で md の各数式を検査する実験コード `m1-katex-check/katex_check.cjs` を作成。S1: エラー 4 件、開始行 {2394, 2583, 2833, 2839}（予測と差 0）
+  - **M2**: 修正定義 4 件（`{BASE3}/ocr/fixes/chap01.json`）を `apply_fixes.py` で `run-02-normalized` に適用し、`build_final.py` で final を再構築。S2: エラー 0 件、修正は 2395・2584・2834・2840 行のみで、適用結果は予測した文字列と完全一致、`content_list.json` と `images/` は不変（予測と差 0）
+  - 修正前の状態は `{BASE3}/ocr/collation/feat-028_before/` に退避（書籍本文を含むためリポジトリ外。案件完了後も残す）。`scripts/` は変更なし
+  - テスト: 346 passed（`tests/results/feat-028_test_result.txt`）。レビュー: roadmap（codex-01〜03）・M1（codex-04・05）は C で収束、M2（codex-06〜08）は C の中 1 件を反映した後の B で収束
+  - `docs/PROJECT_KNOWLEDGE.md` を更新（ルートの `README.md` は記載内容に変更がないため更新なし）
+
 ### 2026-10-15
 
 - **feat-027**: 表のセル内画像を final の images/ に含める

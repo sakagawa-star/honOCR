@@ -31,6 +31,14 @@ honOCR の**プロジェクト知識**（データの所在と仕様・ディレ
 - **Q&A 見出しの「意味に影響する数式記号の欠落」2件は 2026-09-06 に修正済み**（feat-023）。chap06 `? 6.3`（推定量のハット `$\hat{\theta}$` が素の `θ` になっていた）と chap08 `? 8.3`（ベクトルの太字 `$\boldsymbol{q}_{i}\cdot\boldsymbol{x}$` が素の記号になっていた）。**対象2行は原本と完全一致させた**（平文だった `$\theta$`・`$i$` も数式にした）。これにより、feat-021 が整理した**「インライン数式のマークアップ欠落」（`D4`）の残件は 18 → 16 件**になった（feat-023）
 - 2026-08-28 に**全10章（383ページ）の本処理が完了**（`ocr_dir.py --punct-style touten --final` で約35分、全章 PASS）。`{BASE2}/ocr/final/chap00〜09/` に最終成果物（Markdown 計約932KB＋画像421枚）がある。feat-013 の字形正規化・修正定義（`{BASE2}/ocr/fixes/` の5ファイル）も適用済み
 
+### 第3の書籍（『プログラミングのための線形代数』）
+
+`{BASE3}` = `/home/sakagawa/work/プログラミングのための線形代数`（git 管理外・リポジトリ外。2026-11-06 に旧名 `プログラミングのための線形` から改名）
+
+- `{BASE3}/ocr/final/chap01/` の md のコピー元は `{BASE3}/ocr/mineru-full/chap01/run-02-normalized/`（feat-028）
+- **chap01 の md の KaTeX エラー 4 件は 2026-11-06 に修正済み**（feat-028）。修正定義は `{BASE3}/ocr/fixes/chap01.json`、修正前の状態は `{BASE3}/ocr/collation/feat-028_before/` にある。修正は md のみで、`content_list.json` は無改変（既存ポリシー）。chap01 の OCR を再実行した場合は修正定義の再適用が必要
+- `{BASE3}/ocr/pdf/chap01_gray300.pdf.manifest.json` には改名前のパスが残っている。chap01 を `ocr_dir.py` で再実行する場合は `--overwrite-pdf` が必要（feat-028 の調査。同ファイルは未変更）
+
 ## ディレクトリ構成（主要部分）
 
 ```
@@ -117,6 +125,7 @@ honOCR/
 - **原本 TIF の任意の領域は `crop_blocks.py` で PNG 化して目視できる**（feat-021）。`uv run python scripts/crop_blocks.py <content_list> <TIFディレクトリ> -o <出力先> --index <ブロック番号> [--margin N] [--max-width N]` で、content_list の `bbox`・`page_idx` から原本の該当領域を切り出す。**原本 TIF は Read ツールで直接開けない**（TIF 非対応）ため、原本と OCR 結果を突き合わせるにはこの経路を使う。`colorize_images.py` は `img_path` を持つ図ブロックしか扱えないのに対し、本スクリプトは本文・数式・コードのブロックも切り出せる。MinerU が見出しを分断している場合は bbox が1行目しか覆わないことがあるので、`--margin` を広げて周囲ごと確認する
 - **Q&A 見出しのような特定の要素を洗い出すときは、md の行頭走査ではなく content_list の全ブロック走査で行う**（feat-021）。md の行頭正規表現では、数式ブロック（`$$…$$`）・コードブロック（```` ``` ````）・HTML `div` に取り込まれた見出しを原理的に見つけられない。content_list なら `type`（`text`/`equation`/`code`）と `text_level`（見出しなら 2）で状態を機械的に分類でき、`bbox`・`page_idx` がそのまま原本の切り出しに使える。ただし **`apply_fixes.py` は md のみを対象とするため、修正済みの箇所は content_list と md の状態がずれる**（feat-014 で md に補完した3件は content_list では未修正のまま。両者を混同しないこと）
 - OCR の個別誤り（例: 式番号と式の誤結合。MinerU の layout 解析起因で再OCRでも再発する）は final を直接編集せず、`{BASE}/ocr/fixes/{name}.json` に old→new の修正として登録し `uv run python scripts/apply_fixes.py <md> <fixes.json> -o <出力先> --overwrite` で適用する（feat-010。書式は `fixes/template.json`・`fixes/README.md` 参照。old 不在・複数一致は全件エラーで出力なし＝再OCRで文面が変わると検出できる。冪等。**定義ファイルの実体は書籍本文を含むためコミット禁止**）。**修正を定義するときは `old` の一意性だけでなく、適用後に `new` がちょうど1件になることも必ず事前に数える**（`new` が他所に正当に存在すると最終不変条件違反でエラー停止する。feat-013 で実際に発生。一意にならない場合は `old`/`new` の両方に前後の文脈を含める）
+- **VS Code の Markdown プレビューの KaTeX（`markdown-math` 拡張。0.16.21）は、MinerU が出す記法の一部を受け付けない**（feat-028）。実例: `\framebox` は未対応（`\boxed`・`\fbox` は可）、`\text{}` の中の `^` はエラー（`\text` の外に出す）。原本どおりの認識でも起きるため OCR の再実行では直らず、修正定義で直す
 
 ## 分割検討の記録
 
