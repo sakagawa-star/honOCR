@@ -40,3 +40,33 @@
 | `sha_img'` | `sha_img` | P2 | `7e909f929515091cd63bbcc9e7f6631ded5446b67f8e7db1b3e97104577e7ed7` |
 
 外れとみなす幅: 0（`../roadmap.md` §7 S1）。
+
+### 実行（2026-12-03）
+
+- 手順4 `apply_fixes.py`: 終了コード 0、`4 applied, 0 skipped`
+- 手順5 `build_final.py`: 終了コード 0、`md=1 content_list=1 images=72`
+- 手順6 `measure_s2.py`: 終了コード 0。標準出力は次のとおり
+
+  ```json
+  {"L_after":113240,"R_after":2691,"mismatch":0,"norm_same":1,"old_counts":{"chap02-001":0,"chap02-002":0,"chap02-003":0,"chap02-004":0},"new_counts":{"chap02-001":1,"chap02-002":1,"chap02-003":1,"chap02-004":1},"sha_cl":"de545b74c03cba035bda7b1361a44c444ec2d157bd34bf88e8843b8972bb4fd3","sha_img":"7e909f929515091cd63bbcc9e7f6631ded5446b67f8e7db1b3e97104577e7ed7","n_img":72}
+  ```
+
+- 手順7 `katex_check.cjs`: 終了コード 0。標準出力 `{"errors":0,"lines":[]}`
+- 手順8 再適用: 終了コード 0、`0 applied, 4 skipped`
+- 実行後の `{FINAL}` の md の SHA-256 = `376c182e2aedb6ce6ec64a4bd203c36e9fabe53670c5c9d3654b5b90b004bc0c`
+
+### 照合（2026-12-03）
+
+| 項目 | 予測値 | 実測値 | 差 |
+|---|---|---|---|
+| `L'` | 113,240 | 113,240 | 0 |
+| `R'` | 2,691 | 2,691 | 0 |
+| `mismatch(md', E)` | 0 | 0 | 0 |
+| `applied`・`skipped` | 4、0 | 4、0 | 0 |
+| 再適用の `applied`・`skipped` | 0、4 | 0、4 | 0 |
+| `count(old_j, md')`（`j` = 1〜4） | 4 件とも 0 | 4 件とも 0 | 0 |
+| `count(new_j, md')`（`j` = 1〜4） | 4 件とも 1 | 4 件とも 1 | 0 |
+| `N'_err` | 0 | 0 | 0 |
+| `Λ'` | 空の列 | 空の列 | 一致 |
+| `sha_cl'` | `de545b74…b4fd3` | `de545b74…b4fd3` | 一致 |
+| `sha_img'` | `7e909f92…77ed7` | `7e909f92…77ed7` | 一致 |

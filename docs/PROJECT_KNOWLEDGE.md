@@ -38,6 +38,8 @@ honOCR の**プロジェクト知識**（データの所在と仕様・ディレ
 - `{BASE3}/ocr/final/chap01/` の md のコピー元は `{BASE3}/ocr/mineru-full/chap01/run-02-normalized/`（feat-028）
 - **chap01 の md の KaTeX エラー 4 件は 2026-11-06 に修正済み**（feat-028）。修正定義は `{BASE3}/ocr/fixes/chap01.json`、修正前の状態は `{BASE3}/ocr/collation/feat-028_before/` にある。修正は md のみで、`content_list.json` は無改変（既存ポリシー）。chap01 の OCR を再実行した場合は修正定義の再適用が必要
 - `{BASE3}/ocr/pdf/chap01_gray300.pdf.manifest.json` には改名前のパスが残っている。chap01 を `ocr_dir.py` で再実行する場合は `--overwrite-pdf` が必要（feat-028 の調査。同ファイルは未変更）
+- **chap02 は 2026-12-02 に OCR 済み**（`ocr_dir.py --punct-style touten --final`、PASS）。`{BASE3}/ocr/final/chap02/` の md のコピー元は `{BASE3}/ocr/mineru-full/chap02/run-01-normalized/`（feat-029）
+- **chap02 の md の KaTeX エラー 4 件（いずれも `\framebox`）は 2026-12-03 に修正済み**（feat-029）。修正定義は `{BASE3}/ocr/fixes/chap02.json`、修正前の状態は `{BASE3}/ocr/collation/feat-029_before/` にある。修正は md のみで、`content_list.json` は無改変（既存ポリシー）。chap02 の OCR を再実行した場合は修正定義の再適用が必要。OCR の機械確認で報告された JIS 外漢字（表の中の「加减算」）と HTML 表の変換スキップ 2 件は未対応（feat-029 の範囲外）
 
 ## ディレクトリ構成（主要部分）
 

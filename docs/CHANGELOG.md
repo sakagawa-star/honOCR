@@ -2,6 +2,15 @@
 
 ## リリース履歴
 
+### 2026-12-03
+
+- **feat-029**: 線形代数 chap02 の md の数式 4 件の KaTeX ParseError を修正
+  - **契機**: chap02 の OCR（2026-12-02）の後、`chap02_gray300.md` に VS Code 同梱の KaTeX（0.16.21）でエラーになる数式が 4 件あった。4 件とも `\framebox`（原本も四角囲み）
+  - **M1**: feat-028 の実験コード `katex_check.cjs`・`measure_s2.py` を `m1-apply-fixes/` に同一内容で複製し、修正定義 4 件（`{BASE3}/ocr/fixes/chap02.json`。`\framebox` → `\boxed`）を `apply_fixes.py` で `run-01-normalized` に適用、`build_final.py` で final を再構築。S1: エラー 4 → 0 件、修正は 1714・1809・1827・2179 行のみで、適用結果は予測した文字列と完全一致、`content_list.json` と `images/` は不変（予測と差 0）
+  - 失敗時の復元はエージェントが行わず、止まって報告し戻し方はユーザーが決める方式とした（レビューで復元手順の指摘が収束しなかったため。ユーザー決定）。修正前の状態は `{BASE3}/ocr/collation/feat-029_before/` に退避（リポジトリ外。案件完了後も残す）。`scripts/` は変更なし
+  - テスト: 346 passed（`tests/results/feat-029_test_result.txt`）。レビュー: roadmap（codex-01〜05）は C の中 1 件を反映した後の B で収束、M1（codex-06〜16）は C（codex-11）の後の B で収束（途中 2 回、行き詰まり検出によりユーザーが方針を決定）
+  - `docs/PROJECT_KNOWLEDGE.md` を更新（ルートの `README.md` は記載内容に変更がないため更新なし）
+
 ### 2026-11-06
 
 - **feat-028**: 線形代数 chap01 の md の数式 4 件の KaTeX ParseError を修正
