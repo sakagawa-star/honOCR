@@ -4,6 +4,13 @@
 
 ### 2026-12-03
 
+- **feat-030**: 線形代数 chap04 の md の数式 1 件の KaTeX ParseError を修正
+  - **契機**: chap03・chap04 の OCR（2026-12-03。いずれも PASS）の後、`chap04_gray300.md` に VS Code 同梱の KaTeX（0.16.21）でエラーになる数式が 1 件あった（chap03 は 0 件）。原因は MinerU の認識誤りで、3469 行の脚注 \*171 の `\text{` の閉じ括弧 `}` が欠けていた（原本 `page-49_2R.tif` で確認）
+  - **M1**: feat-029 の実験コード `katex_check.cjs`・`measure_s2.py` を `m1-apply-fixes/` に同一内容で複製し、修正定義 1 件（`{BASE3}/ocr/fixes/chap04.json`。欠けた `}` を補う）を `apply_fixes.py` で `run-01-normalized` に適用、`build_final.py` で final を再構築。S1: エラー 0 件、適用結果は予測した文字列と完全一致、content_list・画像は不変（11 項目すべて予測と差 0）。VS Code のプレビューと同じパーサー（同梱の markdown-it ＋ `markdown-math`）でもエラー 0 件、数式の件数は前後で不変
+  - 修正前の状態は `{BASE3}/ocr/collation/feat-030_before/` に退避（書籍本文を含むためリポジトリ外。案件完了後も残す）。`scripts/` は変更なし
+  - ユーザーの確認で、脚注の末尾に MinerU の断片ブロックが付く問題（\*148 など。chap01〜04 に共通）が見つかった。本案件の範囲外とし、後続案件で扱う
+  - テスト: 346 passed（`tests/results/feat-030_test_result.txt`）。レビュー: roadmap（codex-01・02）・M1（codex-03・04）とも A・C ゼロで収束
+  - `docs/PROJECT_KNOWLEDGE.md` を更新（ルートの `README.md` は記載内容に変更がないため更新なし）
 - **feat-029**: 線形代数 chap02 の md の数式 4 件の KaTeX ParseError を修正
   - **契機**: chap02 の OCR（2026-12-02）の後、`chap02_gray300.md` に VS Code 同梱の KaTeX（0.16.21）でエラーになる数式が 4 件あった。4 件とも `\framebox`（原本も四角囲み）
   - **M1**: feat-028 の実験コード `katex_check.cjs`・`measure_s2.py` を `m1-apply-fixes/` に同一内容で複製し、修正定義 4 件（`{BASE3}/ocr/fixes/chap02.json`。`\framebox` → `\boxed`）を `apply_fixes.py` で `run-01-normalized` に適用、`build_final.py` で final を再構築。S1: エラー 4 → 0 件、修正は 1714・1809・1827・2179 行のみで、適用結果は予測した文字列と完全一致、`content_list.json` と `images/` は不変（予測と差 0）

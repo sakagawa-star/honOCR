@@ -40,6 +40,9 @@ honOCR の**プロジェクト知識**（データの所在と仕様・ディレ
 - `{BASE3}/ocr/pdf/chap01_gray300.pdf.manifest.json` には改名前のパスが残っている。chap01 を `ocr_dir.py` で再実行する場合は `--overwrite-pdf` が必要（feat-028 の調査。同ファイルは未変更）
 - **chap02 は 2026-12-02 に OCR 済み**（`ocr_dir.py --punct-style touten --final`、PASS）。`{BASE3}/ocr/final/chap02/` の md のコピー元は `{BASE3}/ocr/mineru-full/chap02/run-01-normalized/`（feat-029）
 - **chap02 の md の KaTeX エラー 4 件（いずれも `\framebox`）は 2026-12-03 に修正済み**（feat-029）。修正定義は `{BASE3}/ocr/fixes/chap02.json`、修正前の状態は `{BASE3}/ocr/collation/feat-029_before/` にある。修正は md のみで、`content_list.json` は無改変（既存ポリシー）。chap02 の OCR を再実行した場合は修正定義の再適用が必要。OCR の機械確認で報告された JIS 外漢字（表の中の「加减算」）と HTML 表の変換スキップ 2 件は未対応（feat-029 の範囲外）
+- **chap03・chap04 は 2026-12-03 に OCR 済み**（`ocr_dir.py --punct-style touten --final`、いずれも PASS。chap03 は 24 ページ、chap04 は 100 ページ）。`{BASE3}/ocr/final/chap0{3,4}/` の md のコピー元は `{BASE3}/ocr/mineru-full/chap0{3,4}/run-01-normalized/`（feat-030）。chap03 の KaTeX エラーは 0 件
+- **chap04 の md の KaTeX エラー 1 件は 2026-12-03 に修正済み**（feat-030）。原因は MinerU の認識誤りで、脚注 \*171 のインライン数式の `\text{` の閉じ括弧 `}` が欠けていた（生の content_list の `page_footnote` の時点で欠落）。修正定義は `{BASE3}/ocr/fixes/chap04.json`、修正前の状態は `{BASE3}/ocr/collation/feat-030_before/` にある。修正は md のみで、`content_list.json` は無改変（既存ポリシー）。chap04 の OCR を再実行した場合は修正定義の再適用が必要。OCR の機械確認で報告された事項（content_list の header ブロックの中国語 2 件、HTML 表の変換スキップ 2 件、脚注の挿入スキップ 2 件）と chap03 の JIS 外漢字「减」2 件は未対応（feat-030 の範囲外）
+- **本書の脚注には、MinerU が全文のブロックとは別に出力した断片の `page_footnote` ブロックが残って md の脚注の末尾に付いている**（feat-030 の確認で判明。例: chap04 の \*148・\*171）。断片は全文のブロックの bbox の内側にあるが、読みが少しずつ違う（`\boldsymbol` の有無、全角・半角の括弧、別の文字への誤読）ため、`insert_footnotes.py` の文字列の包含による断片判定で除かれない。他の脚注ブロックの bbox の内側にあり文字列の包含で除かれないブロックは、2026-12-03 の計数で chap01 47・chap02 23・chap03 2・chap04 130（bbox だけによる目安で、すべてが余計なものかは未確認）。未対応（後続案件で扱う）
 
 ## ディレクトリ構成（主要部分）
 
