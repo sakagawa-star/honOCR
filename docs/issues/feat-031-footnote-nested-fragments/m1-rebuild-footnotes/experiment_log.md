@@ -144,3 +144,53 @@
 | `sha_img'` | `sha_img_c` | P2 | `867ea8ee0a68c586c0ec9ff5182b079b1c3f1aa4ea2d330e36e56b7f7dbc63be` |
 
 外れとみなす幅: 0（`../roadmap.md` §7 S1）。
+
+### 実行（2026-12-04）
+
+- 手順4: 3 つのコマンド（修正定義が無いため `apply_fixes.py` は行わない）とも終了コード 0。`insert_footnotes.py` の `total: 19 inserted, 0 skipped`
+- 手順5: `{W_c}` の content_list は `{NORM_c}` のものと `cmp` で一致。`{W_c}` の md の SHA-256 = `1fcfb3100c9ba72c49a217825a7960dd49769a9f7fcee6f4a9a437ffeefd9243`（P5 の `E_c` と一致）
+- 手順6: 終了コード 0
+- 手順7 `build_final.py`: 終了コード 0、`md=1 content_list=1 images=11`
+- 手順8 `measure_s1.py`: 終了コード 0。標準出力は次のとおり
+
+  ```json
+  {"L_after":34614,"R_after":837,"mismatch_E":0,"mismatch_st":0,"Q_after":19,"norm_same":1,"sha_cl":"a5cf1f21f3e4a15dbf57f199f23d9cbfa3f4313109448ec58af670bda433d46e","sha_img":"867ea8ee0a68c586c0ec9ff5182b079b1c3f1aa4ea2d330e36e56b7f7dbc63be","n_img":11}
+  ```
+
+- 手順9 `katex_check.cjs`: 終了コード 0。標準出力 `{"errors":0,"lines":[]}`
+
+### 照合（2026-12-04）
+
+| 項目 | 予測値 | 実測値 | 差 |
+|---|---|---|---|
+| `L'` | 34,614 | 34,614 | 0 |
+| `R'` | 837 | 837 | 0 |
+| `mismatch(md', E)` | 0 | 0 | 0 |
+| `mismatch(st)` | 0 | 0 | 0 |
+| `Q'` | 19 | 19 | 0 |
+| 挿入件数・スキップ件数 | 19・0 | 19・0 | 0・0 |
+| applied・skipped | 適用しない | 適用しない | — |
+| `N'_err` | 0 | 0 | 0 |
+| `sha_cl'` | `a5cf1f21…a433d46e` | `a5cf1f21…a433d46e` | 一致 |
+| `sha_img'` | `867ea8ee…7dbc63be` | `867ea8ee…7dbc63be` | 一致 |
+
+## S1 chap04（実行単位 4 / 4）
+
+### 直前予測（2026-12-04、実行前）
+
+`../roadmap.md` §7 S1 の各式に、章 chap04 の入力を代入した値。
+
+| 項目 | 式 | 代入した値（出所） | 予測値 |
+|---|---|---|---|
+| `L'` | `len(E_c)` | 173,598（P5） | 173,598 |
+| `R'` | `E_c.count('\n')` | 3,528（P5） | 3,528 |
+| `mismatch(md', E)` | 0 | — | 0 |
+| `mismatch(st)` | `mismatch(st(E_c), st(M_c))` | 0（P5） | 0 |
+| `Q'` | `Q_c` | 156（P5） | 156 |
+| 挿入件数・スキップ件数 | P5 の値 | 156・2（P5） | 156・2 |
+| applied・skipped | P5 の値 | 1・0（P5） | 1・0 |
+| `N'_err` | `K(E_c)` | 0（P7） | 0 |
+| `sha_cl'` | `sha_cl_c` | P2 | `331474a13ecd1040ddbb33da4ee335570adf78b21414053b4a5a00da35918b3c` |
+| `sha_img'` | `sha_img_c` | P2 | `29d7de3277dffd130d670089d9f5cb279ed89f23a29172cb200891d5b76cc4f4` |
+
+外れとみなす幅: 0（`../roadmap.md` §7 S1）。
