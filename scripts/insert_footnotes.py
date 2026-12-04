@@ -104,6 +104,9 @@ def assemble_notes(blocks: list[dict]) -> list[str]:
     """1 ページ分の page_footnote ブロックを組み立て済み脚注のリストに変換する。
 
     blocks: 同一ページの page_footnote ブロックのリスト（content_list 内の出現順）。
+
+    断片は「比較キーの包含」と「bbox の包含（入れ子の断片。feat-031）」の
+    2 通りで判定し、断片は除去する。
     """
     items: list[dict] = []
     for block in blocks:
@@ -114,10 +117,11 @@ def assemble_notes(blocks: list[dict]) -> list[str]:
             continue
 
         bbox = block.get("bbox")
+        has_bbox = isinstance(bbox, list) and len(bbox) == 4
         if not isinstance(bbox, list) or len(bbox) < 4:
             bbox = [0, 0, 0, 0]
 
-        items.append({"text": text, "bbox": bbox})
+        items.append({"text": text, "bbox": bbox, "has_bbox": has_bbox})
 
     n = len(items)
     keys = [comparison_key(it["text"]) for it in items]
@@ -130,6 +134,27 @@ def assemble_notes(blocks: list[dict]) -> list[str]:
             if i == j:
                 continue
             if keys[i] != keys[j] and keys[i] in keys[j]:
+                is_fragment[i] = True
+                break
+
+    def _area(b: list) -> float:
+        return (b[2] - b[0]) * (b[3] - b[1])
+
+    for i in range(n):
+        if not items[i]["has_bbox"]:
+            continue
+        bi = items[i]["bbox"]
+        for j in range(n):
+            if i == j or not items[j]["has_bbox"]:
+                continue
+            bj = items[j]["bbox"]
+            if (
+                bj[0] <= bi[0]
+                and bj[1] <= bi[1]
+                and bi[2] <= bj[2]
+                and bi[3] <= bj[3]
+                and _area(bj) > _area(bi)
+            ):
                 is_fragment[i] = True
                 break
 

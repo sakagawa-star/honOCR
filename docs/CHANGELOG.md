@@ -2,6 +2,16 @@
 
 ## リリース履歴
 
+### 2026-12-04
+
+- **feat-031**: 脚注の断片ブロックが md の脚注の末尾に付く問題を修正
+  - **契機**: feat-030 の確認で、線形代数 chap04 の脚注 \*148 の末尾に余計な文字が付いていた。MinerU が全文の `page_footnote` ブロックとは別に、その bbox の内側に読みの違う断片ブロックを出力し、`insert_footnotes.py` の文字列の包含による断片判定（feat-009・feat-011）で除かれていなかった
+  - **M1**: `insert_footnotes.py` の `assemble_notes` に、同じページの別のブロックの bbox（4 要素の list のもの）の内側にあり面積が真に小さいブロックを断片として除く判定を追加（テスト T1〜T5）。MinerU 後の処理（正規化・表の変換・脚注の挿入・修正定義の適用）を生の出力からやり直し、線形代数 chap01〜04 の `run-NN-normalized` の md を置き換えて final を再構築（MinerU・カラー再切出は再実行しない）。S1: 4 章とも md が期待値と完全一致、脚注以外の行は不変、content_list・画像は不変、KaTeX エラー 0 件（全項目で予測と差 0）。内容が変わった脚注は 94 件で、すべて文字の削除のみ。行ごと消えた 3 件（chap01 \*96、chap04 \*63・\*126）は同じ番号の全文の脚注が別に残る重複
+  - 実験コード `katex_check.cjs`（feat-030 の複製）・`measure_s1.py`（新設）を `m1-rebuild-footnotes/` に置いた。修正前の状態は `{BASE3}/ocr/collation/feat-031_before/` に退避（リポジトリ外。案件完了後も残す）
+  - 範囲外: 確率統計（新しい判定で除かれるブロック 85 件）・PRML（0 件）の md の作り直し（ユーザー確定）
+  - テスト: 351 passed（`tests/results/feat-031_test_result.txt`）。レビュー: roadmap（codex-01〜04）は C の高 1 件を反映した後の B で収束、M1（codex-05〜07）は C で収束
+  - `docs/PROJECT_KNOWLEDGE.md` を更新（ルートの `README.md` は記載内容〔コマンド・入出力〕に変更がないため更新なし）
+
 ### 2026-12-03
 
 - **feat-030**: 線形代数 chap04 の md の数式 1 件の KaTeX ParseError を修正

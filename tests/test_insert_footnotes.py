@@ -475,3 +475,53 @@ def test_assemble_empty_key_block_kept() -> None:
 
 def test_comparison_key() -> None:
     assert insert_footnotes.comparison_key("a $b$ \\c") == "abc"
+
+
+# --- feat-031: 入れ子の断片（bbox の包含） -------------------------------
+
+_NEST_BASE = "\\*7 復習（47 ページ）。"
+
+
+def test_assemble_nested_fragment_removed() -> None:
+    blocks = [
+        {"text": _NEST_BASE, "bbox": [0, 0, 100, 20]},
+        {"text": "(47 ページ)", "bbox": [10, 5, 30, 15]},
+    ]
+
+    assert insert_footnotes.assemble_notes(blocks) == [_NEST_BASE]
+
+
+def test_assemble_not_nested_block_kept() -> None:
+    blocks = [
+        {"text": _NEST_BASE, "bbox": [0, 0, 100, 20]},
+        {"text": "(47 ページ)", "bbox": [10, 25, 30, 35]},
+    ]
+
+    assert insert_footnotes.assemble_notes(blocks) == [_NEST_BASE + " (47 ページ)"]
+
+
+def test_assemble_invalid_bbox_not_nested() -> None:
+    blocks = [
+        {"text": _NEST_BASE, "bbox": [0, 0, 100, 20]},
+        {"text": "(47 ページ)"},
+    ]
+
+    assert insert_footnotes.assemble_notes(blocks) == [_NEST_BASE + " (47 ページ)"]
+
+
+def test_assemble_same_bbox_not_nested() -> None:
+    blocks = [
+        {"text": _NEST_BASE, "bbox": [0, 0, 100, 20]},
+        {"text": "(47 ページ)", "bbox": [0, 0, 100, 20]},
+    ]
+
+    assert insert_footnotes.assemble_notes(blocks) == [_NEST_BASE + " (47 ページ)"]
+
+
+def test_assemble_five_element_bbox_not_nested() -> None:
+    blocks = [
+        {"text": _NEST_BASE, "bbox": [0, 0, 100, 20]},
+        {"text": "(47 ページ)", "bbox": [10, 5, 30, 15, 0]},
+    ]
+
+    assert insert_footnotes.assemble_notes(blocks) == [_NEST_BASE + " (47 ページ)"]
